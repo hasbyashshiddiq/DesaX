@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIKEMAS Desa X – Portal Pengelola (Admin)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #F5F7F6;
+      --surface: #FFFFFF;
+      --border-hairline: #E2E7E5;
+      --brand-primary: #0D4A3E;
+      --brand-hover: #09372E;
+      --brand-tint: #EEF5F3;
+      --brand-border: #C5DDD6;
+      --ink-primary: #111816;
+      --ink-secondary: #4B5552;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .surface-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: 0 1px 3px rgba(17, 24, 22, 0.03), 0 1px 2px rgba(17, 24, 22, 0.02);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #000000 !important; }
+      .print-only { display: block !important; }
+      .card-print { border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F5F7F6] text-[#111816] selection:bg-[#0D4A3E] selection:text-white">
+
+  <!-- Navigation Drawer Backdrop -->
+  <div id="adminDrawerBackdrop" onclick="toggleAdminDrawer(false)" class="no-print fixed inset-0 z-40 bg-[#111816]/45 backdrop-blur-xs hidden transition-opacity"></div>
+
+  <!-- Slide-Over Navigation Drawer -->
+  <aside id="adminNavDrawer" aria-label="Menu Navigasi Pengelola" class="no-print fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-white border-r border-[#E2E7E5] shadow-2xl flex flex-col transform -translate-x-full transition-transform duration-250 ease-out">
+    <!-- Drawer Header -->
+    <div class="h-16 px-5 border-b border-[#E2E7E5] flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[#0D4A3E] text-white flex items-center justify-center shadow-xs">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-base tracking-tight text-[#111816] leading-none">SIKEMAS</span>
+            <span class="font-mono-code text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]">ADMIN</span>
+          </div>
+          <span class="text-[11px] text-[#4B5552] block mt-1 leading-none">Desa X</span>
+        </div>
+      </div>
+      <button type="button" onclick="toggleAdminDrawer(false)" aria-label="Tutup Menu" class="p-2 rounded-xl border border-[#E2E7E5] text-[#4B5552] hover:text-[#111816] hover:bg-[#F5F7F6] transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Navigation Content (Swaps between Guest Beranda & Authenticated Dashboard Sections) -->
+    <div id="adminDrawerNavBody" class="flex-1 px-4 py-5 overflow-y-auto space-y-6"></div>
+
+    <!-- Drawer Footer -->
+    <div id="adminDrawerFooter" class="p-4 border-t border-[#E2E7E5] bg-[#FAFBFB] shrink-0"></div>
+  </aside>
+
+  <!-- Top Application Bar (Full-Width) -->
+  <header class="no-print sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-xs border-b border-[#E2E7E5]">
+    <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" onclick="toggleAdminDrawer(true)" aria-label="Buka Menu Navigasi" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E2E7E5] bg-[#F5F7F6] hover:bg-[#ECEEED] text-[#111816] text-xs font-bold transition shrink-0">
+          <i data-lucide="menu" class="w-4 h-4 text-[#0D4A3E]"></i>
+          <span>Menu</span>
+        </button>
+
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-[#0D4A3E] text-white flex items-center justify-center shrink-0">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm sm:text-base tracking-tight text-[#111816] leading-none">SIKEMAS</span>
+              <span class="font-mono-code text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]">Desa X</span>
+              <span id="realtimeBadge" class="hidden font-mono-code inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#0D4A3E] animate-pulse"></span>
+                <span>Real-Time</span>
+              </span>
+            </div>
+            <span class="text-[11px] text-[#4B5552] truncate block mt-0.5 leading-none hidden sm:block">Portal Pengelola – Sistem Informasi Kepuasan Masyarakat</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminTopbarActions" class="flex items-center gap-2 shrink-0"></div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm bg-[#111816] text-white text-sm px-4 py-3 rounded-xl shadow-xl border border-neutral-800 flex items-center gap-3">
+    <i id="toastIcon" data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMessage" class="leading-snug text-xs sm:text-sm"></span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1">
+
+    <!-- ==================== VIEW 1: BERANDA PENGELOLA (4.A – MENGIKUTI DESAIN BERANDA MASYARAKAT) ==================== -->
+    <section id="view-admin-beranda" class="fade-in max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      <!-- Hero Beranda Admin -->
+      <div class="surface-card rounded-2xl p-6 sm:p-10">
+        <div class="max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] text-xs font-bold">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>SIKEMAS Pengelola • Desa X</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-[#111816] tracking-tight leading-tight">
+            Sistem Informasi Kepuasan Masyarakat (SIKEMAS)
+          </h1>
+
+          <p class="text-sm sm:text-base text-[#4B5552] leading-relaxed">
+            Portal pengelola terintegrasi untuk memantau, merekapitulasi, dan menganalisis hasil Survei Kepuasan Masyarakat (SKM) secara <strong class="text-[#111816]">real-time</strong> di <strong class="text-[#111816]">Desa X</strong> guna meningkatkan mutu pelayanan publik.
+          </p>
+
+          <div class="pt-2 flex flex-wrap items-center gap-3">
+            <button type="button" onclick="showAdminLoginView()" class="inline-flex items-center justify-center gap-2.5 bg-[#0D4A3E] hover:bg-[#09372E] active:scale-[0.99] text-white font-bold text-sm px-6 py-3.5 rounded-xl transition shadow-xs">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Masuk Pengelola</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="jumpToAdminBerandaSection('admin-home-unsur')" class="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F5F7F6] border border-[#E2E7E5] text-[#111816] font-semibold text-xs sm:text-sm px-5 py-3.5 rounded-xl transition">
+              <i data-lucide="list-checks" class="w-4 h-4 text-[#0D4A3E]"></i>
+              <span>Lihat 9 Unsur SKM</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tiga Ikon Keunggulan: Login Email, Real-Time, dan Inklusif -->
+      <div id="admin-home-keunggulan" class="grid grid-cols-1 md:grid-cols-3 gap-4 scroll-mt-20">
+        <div class="surface-card rounded-2xl p-5 flex items-start gap-4">
+          <div class="w-11 h-11 rounded-xl bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] flex items-center justify-center shrink-0">
+            <i data-lucide="mail-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Login Email</h2>
+            <p class="text-xs text-[#4B5552] mt-1 leading-relaxed">
+              Validasi email responden mencegah duplikasi transaksi layanan serta menjaga kerahasiaan identitas warga.
+            </p>
+          </div>
+        </div>
+
+        <div class="surface-card rounded-2xl p-5 flex items-start gap-4">
+          <div class="w-11 h-11 rounded-xl bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] flex items-center justify-center shrink-0">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Real-Time</h2>
+            <p class="text-xs text-[#4B5552] mt-1 leading-relaxed">
+              Setiap survei yang dikirim masyarakat otomatis tersimpan ke database terpusat dan memperbarui grafik IKM secara langsung.
+            </p>
+          </div>
+        </div>
+
+        <div class="surface-card rounded-2xl p-5 flex items-start gap-4">
+          <div class="w-11 h-11 rounded-xl bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] flex items-center justify-center shrink-0">
+            <i data-lucide="accessibility" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Inklusif</h2>
+            <p class="text-xs text-[#4B5552] mt-1 leading-relaxed">
+              Merekam partisipasi penyandang disabilitas dan pendamping untuk evaluasi aksesibilitas layanan publik Desa X.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cara Kerja SIKEMAS & Dasar Hukum PermenPANRB No. 14 Tahun 2017 -->
+      <div id="admin-home-regulasi" class="grid grid-cols-1 lg:grid-cols-12 gap-6 scroll-mt-20">
+        <div class="lg:col-span-7 surface-card rounded-2xl p-6">
+          <div class="pb-4 mb-5 border-b border-[#E2E7E5]">
+            <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#0D4A3E]">Integrasi Sistem</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#111816] mt-0.5">Cara Kerja SIKEMAS</h2>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex items-start gap-3.5">
+              <span class="font-mono-code inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] font-bold text-xs shrink-0 mt-0.5">01</span>
+              <div>
+                <h3 class="font-bold text-sm text-[#111816]">Masyarakat Menerima Pelayanan</h3>
+                <p class="text-xs sm:text-sm text-[#4B5552] mt-0.5 leading-relaxed">Warga menerima layanan administrasi kependudukan atau surat keterangan umum di Desa X.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3.5 pt-4 border-t border-[#E2E7E5]">
+              <span class="font-mono-code inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] font-bold text-xs shrink-0 mt-0.5">02</span>
+              <div>
+                <h3 class="font-bold text-sm text-[#111816]">Masyarakat Login & Mengisi Survei</h3>
+                <p class="text-xs sm:text-sm text-[#4B5552] mt-0.5 leading-relaxed">Responden masuk melalui tautan atau QR Code loket dan menilai sembilan unsur SKM beserta saran.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3.5 pt-4 border-t border-[#E2E7E5]">
+              <span class="font-mono-code inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] font-bold text-xs shrink-0 mt-0.5">03</span>
+              <div>
+                <h3 class="font-bold text-sm text-[#111816]">Pengelola Memantau & Mengunduh Laporan</h3>
+                <p class="text-xs sm:text-sm text-[#4B5552] mt-0.5 leading-relaxed">Dashboard pengelola otomatis menghitung Nilai IKM, mutu pelayanan, peringkat unsur, rekomendasi perbaikan, serta laporan PDF & CSV.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 surface-card rounded-2xl border-l-4 border-l-[#0D4A3E] p-6 flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-1.5 font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#0D4A3E] bg-[#EEF5F3] border border-[#C5DDD6] px-2.5 py-1 rounded-md mb-3">
+              <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+              <span>Dasar Hukum</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#111816] mb-2.5">PermenPANRB Nomor 14 Tahun 2017</h2>
+            <p class="text-xs sm:text-sm text-[#4B5552] leading-relaxed">
+              Pengolahan data Indeks Kepuasan Masyarakat (IKM) pada SIKEMAS menerapkan bobot tertimbang <strong class="font-mono-code text-[#111816]">1/9 = 0,111</strong> per unsur dengan konversi nilai <strong class="font-mono-code text-[#111816]">25,00 – 100,00</strong> dan kategori mutu pelayanan A, B, C, serta D sesuai PermenPANRB Nomor 14 Tahun 2017.
+            </p>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-[#E2E7E5]">
+            <button type="button" onclick="showAdminLoginView()" class="w-full inline-flex items-center justify-center gap-2 bg-[#0D4A3E] hover:bg-[#09372E] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl transition">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Masuk Pengelola</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pengenalan Sembilan Unsur SKM -->
+      <div id="admin-home-unsur" class="space-y-4 scroll-mt-20">
+        <div class="surface-card rounded-2xl p-6">
+          <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#0D4A3E]">Parameter Evaluasi IKM</span>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#111816] mt-0.5">Pengenalan Sembilan Unsur Survei Kepuasan Masyarakat (SKM)</h2>
+          <p class="text-xs sm:text-sm text-[#4B5552] mt-0.5">Sembilan unsur pelayanan publik yang dievaluasi pada dashboard pengelola Desa X</p>
+        </div>
+
+        <div id="adminBerandaElementsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LOGIN PENGELOLA (4.B – TANPA AKUN DEMO) ==================== -->
+    <section id="view-login" class="hidden fade-in max-w-md mx-auto px-4 py-12 sm:py-16">
+      <div class="surface-card rounded-2xl overflow-hidden">
+        <div class="p-6 sm:p-7 border-b border-[#E2E7E5]">
+          <span class="font-mono-code inline-block text-[11px] font-bold uppercase tracking-wider text-[#0D4A3E] bg-[#EEF5F3] border border-[#C5DDD6] px-2.5 py-1 rounded-md mb-2">Akses Terbatas Pengelola</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#111816] tracking-tight">Masuk Pengelola SIKEMAS</h2>
+          <p class="text-xs text-[#4B5552] mt-1">Gunakan email dan password khusus pengelola yang telah ditetapkan untuk mengakses hasil survei Desa X.</p>
+        </div>
+
+        <form onsubmit="handleAdminLogin(event)" class="p-6 sm:p-7 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-[#111816] mb-1.5">Email Pengelola</label>
+            <input type="email" id="adminEmailInput" required autocomplete="email" placeholder="Masukkan email pengelola"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4D9D7] bg-white focus:border-[#0D4A3E] focus:ring-2 focus:ring-[#0D4A3E]/15 outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#111816] mb-1.5">Password Pengelola</label>
+            <input type="password" id="adminPasswordInput" required autocomplete="current-password" placeholder="Masukkan password pengelola"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4D9D7] bg-white focus:border-[#0D4A3E] focus:ring-2 focus:ring-[#0D4A3E]/15 outline-none transition" />
+          </div>
+          <button type="submit" id="adminLoginBtn" class="w-full bg-[#0D4A3E] hover:bg-[#09372E] active:scale-[0.99] text-white font-bold text-sm py-3 rounded-xl transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Masuk ke Dashboard Pengelola</span>
+          </button>
+        </form>
+
+        <div class="px-6 py-3.5 bg-[#F5F7F6] border-t border-[#E2E7E5] text-center">
+          <button type="button" onclick="showAdminBerandaView()" class="text-xs font-semibold text-[#4B5552] hover:text-[#111816] inline-flex items-center gap-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Kembali ke Beranda Pengelola</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: DASHBOARD PENGELOLA (4.C) ==================== -->
+    <section id="view-dashboard" class="hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+      <!-- Kop Cetak Khusus Laporan PDF -->
+      <div class="hidden print-only border-b-2 border-[#111816] pb-4 mb-6">
+        <h1 class="text-xl font-extrabold uppercase">Laporan Hasil Survei Kepuasan Masyarakat (SIKEMAS) – Desa X</h1>
+        <p class="text-xs text-[#4B5552] mt-1">Berdasarkan PermenPANRB Nomor 14 Tahun 2017 • Dicetak pada: <span id="printTimestamp"></span></p>
+        <p class="text-xs text-[#111816] mt-0.5" id="printFilterSummary"></p>
+      </div>
+
+      <!-- Filter dan Laporan Toolbar -->
+      <div id="dash-section-filter" class="no-print surface-card rounded-2xl p-4 sm:p-5 scroll-mt-20">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] font-bold text-[#4B5552] mb-1">Tanggal Awal Pelayanan</label>
+            <input type="date" id="filterStartDate" onchange="applyFilters()"
+              class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#D4D9D7] bg-white focus:border-[#0D4A3E] outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#4B5552] mb-1">Tanggal Akhir Pelayanan</label>
+            <input type="date" id="filterEndDate" onchange="applyFilters()"
+              class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#D4D9D7] bg-white focus:border-[#0D4A3E] outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#4B5552] mb-1">Jenis Pelayanan</label>
+            <select id="filterServiceType" onchange="applyFilters()"
+              class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#D4D9D7] bg-white focus:border-[#0D4A3E] outline-none">
+              <option value="ALL">Semua Jenis Pelayanan</option>
+              <option value="Administrasi Kependudukan">Administrasi Kependudukan</option>
+              <option value="Surat Keterangan & Pengantar Umum">Surat Keterangan & Pengantar Umum</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" onclick="resetFilters()" class="w-full inline-flex items-center justify-center gap-1.5 bg-[#F5F7F6] hover:bg-[#ECEEED] border border-[#E2E7E5] text-[#111816] text-xs font-bold px-3 py-2.5 rounded-xl transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset Filter</span>
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="exportPDF()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#BE123C] hover:bg-[#9F1239] text-white text-xs font-bold px-3 py-2.5 rounded-xl transition">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Unduh PDF</span>
+            </button>
+            <button type="button" onclick="exportCSV()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#0D4A3E] hover:bg-[#09372E] text-white text-xs font-bold px-3 py-2.5 rounded-xl transition">
+              <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
+              <span>CSV/Excel</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. Ringkasan Data Survei (5 KPI) -->
+      <div id="dash-section-ringkasan" class="card-print surface-card rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E7E5] scroll-mt-20">
+        <div class="p-4 sm:p-5">
+          <div class="flex items-center justify-between text-[#4B5552] mb-2">
+            <span class="text-xs font-semibold">Total Responden</span>
+            <i data-lucide="users" class="w-4 h-4 text-[#0D4A3E]"></i>
+          </div>
+          <div id="kpiTotalRespondents" class="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#111816]">0</div>
+          <p class="text-[11px] text-[#78827F] mt-1">Warga berpartisipasi</p>
+        </div>
+
+        <div class="p-4 sm:p-5 bg-[#FAFDFC]">
+          <div class="flex items-center justify-between text-[#4B5552] mb-2">
+            <span class="text-xs font-semibold">Nilai IKM</span>
+            <i data-lucide="award" class="w-4 h-4 text-[#0D4A3E]"></i>
+          </div>
+          <div id="kpiIkmScore" class="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#0D4A3E]">0,00</div>
+          <p class="text-[11px] text-[#78827F] mt-1">Skala konversi 25–100</p>
+        </div>
+
+        <div class="p-4 sm:p-5">
+          <div class="flex items-center justify-between text-[#4B5552] mb-2">
+            <span class="text-xs font-semibold">Mutu Pelayanan</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-[#0D4A3E]"></i>
+          </div>
+          <div id="kpiServiceGrade" class="text-base sm:text-lg font-extrabold text-[#111816] mt-1.5 leading-snug">-</div>
+          <p id="kpiGradeNote" class="text-[11px] text-[#78827F] mt-1">PermenPANRB 14/2017</p>
+        </div>
+
+        <div class="p-4 sm:p-5">
+          <div class="flex items-center justify-between text-[#4B5552] mb-2">
+            <span class="text-xs font-semibold">Masyarakat Puas</span>
+            <i data-lucide="smile" class="w-4 h-4 text-[#0D4A3E]"></i>
+          </div>
+          <div id="kpiSatisfiedPct" class="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#111816]">0%</div>
+          <p id="kpiSatisfiedCount" class="text-[11px] text-[#78827F] mt-1">0 dari 0 responden</p>
+        </div>
+
+        <div class="col-span-2 lg:col-span-1 p-4 sm:p-5">
+          <div class="flex items-center justify-between text-[#4B5552] mb-2">
+            <span class="text-xs font-semibold">Penilaian Masuk</span>
+            <i data-lucide="inbox" class="w-4 h-4 text-[#0D4A3E]"></i>
+          </div>
+          <div id="kpiTotalSubmissions" class="tabular-nums text-2xl sm:text-3xl font-extrabold text-[#111816]">0</div>
+          <p class="text-[11px] text-[#78827F] mt-1">Data survei tervalidasi</p>
+        </div>
+      </div>
+
+      <!-- 2 & 3. Grafik 9 Unsur & Persentase Kepuasan Keseluruhan -->
+      <div id="dash-section-grafik" class="grid grid-cols-1 lg:grid-cols-3 gap-6 scroll-mt-20">
+        <div class="card-print lg:col-span-2 surface-card p-5 sm:p-6 rounded-2xl">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#E2E7E5]">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-[#111816]">Grafik Nilai Rata-Rata Sembilan Unsur Pelayanan (U1–U9)</h2>
+              <p class="text-xs text-[#4B5552]">Skala nilai rata-rata unsur 1,00 – 4,00 (PermenPANRB No. 14 Tahun 2017)</p>
+            </div>
+          </div>
+          <div class="h-72">
+            <canvas id="elementsChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card-print surface-card p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
+          <div class="pb-3 border-b border-[#E2E7E5]">
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Persentase Kepuasan Keseluruhan</h2>
+            <p class="text-xs text-[#4B5552]">Perbandingan masyarakat Puas vs Tidak Puas</p>
+          </div>
+          <div class="h-52 flex items-center justify-center my-3">
+            <canvas id="satisfactionChart"></canvas>
+          </div>
+          <div id="satisfactionLegend" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 4. Persentase dan Hasil Setiap Jenis Pelayanan -->
+      <div id="dash-section-layanan" class="card-print surface-card p-5 sm:p-6 rounded-2xl scroll-mt-20">
+        <div class="mb-4 pb-3 border-b border-[#E2E7E5]">
+          <h2 class="text-sm sm:text-base font-bold text-[#111816]">Persentase dan Hasil Setiap Jenis Pelayanan</h2>
+          <p class="text-xs text-[#4B5552]">Rekapitulasi total responden, nilai rata-rata, nilai IKM, mutu pelayanan, serta persentase puas dan tidak puas per jenis pelayanan</p>
+        </div>
+        <div id="perServiceContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- 5 & 6. Analisis Sembilan Unsur Tertinggi/Terendah & Rekomendasi Otomatis -->
+      <div id="dash-section-analisis" class="grid grid-cols-1 lg:grid-cols-2 gap-6 scroll-mt-20">
+        <div class="card-print surface-card p-5 sm:p-6 rounded-2xl">
+          <div class="pb-3 mb-4 border-b border-[#E2E7E5]">
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Analisis Sembilan Unsur (Terendah hingga Tertinggi)</h2>
+            <p class="text-xs text-[#4B5552]">Urutan performa unsur pelayanan dari nilai terendah ke tertinggi</p>
+          </div>
+          <div id="rankedElementsList" class="space-y-2"></div>
+        </div>
+
+        <div class="card-print surface-card p-5 sm:p-6 rounded-2xl">
+          <div class="pb-3 mb-4 border-b border-[#E2E7E5]">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-[#0D4A3E]"></i>
+              <h2 class="text-sm sm:text-base font-bold text-[#111816]">Rekomendasi Otomatis Berbasis Data Aktual</h2>
+            </div>
+            <p class="text-xs text-[#4B5552] mt-0.5">Prioritas tindak lanjut perbaikan & pemeliharaan mutu pelayanan</p>
+          </div>
+          <div id="autoRecommendationsList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- 7. Tabel Rincian Jawaban Survei (U1–U9) -->
+      <div id="dash-section-tabel" class="card-print surface-card p-5 sm:p-6 rounded-2xl scroll-mt-20">
+        <div class="pb-3 mb-4 border-b border-[#E2E7E5]">
+          <h2 class="text-sm sm:text-base font-bold text-[#111816]">Tabel Rincian Jawaban Survei (U1–U9)</h2>
+          <p class="text-xs text-[#4B5552]">Jumlah jawaban skor 1, 2, 3, dan 4, nilai rata-rata, serta nilai IKM setiap unsur</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#F5F7F6] text-[#4B5552] border-y border-[#E2E7E5]">
+                <th class="py-3 px-3 font-bold">Kode</th>
+                <th class="py-3 px-3 font-bold">Unsur Pelayanan</th>
+                <th class="py-3 px-3 font-bold text-center">Skor 1<br><span class="text-[10px] font-normal">(Tidak Baik)</span></th>
+                <th class="py-3 px-3 font-bold text-center">Skor 2<br><span class="text-[10px] font-normal">(Kurang Baik)</span></th>
+                <th class="py-3 px-3 font-bold text-center">Skor 3<br><span class="text-[10px] font-normal">(Baik)</span></th>
+                <th class="py-3 px-3 font-bold text-center">Skor 4<br><span class="text-[10px] font-normal">(Sangat Baik)</span></th>
+                <th class="py-3 px-3 font-bold text-right">Nilai Rata-Rata</th>
+                <th class="py-3 px-3 font-bold text-right">Nilai IKM</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody" class="divide-y divide-[#E2E7E5] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 8. Data Survei Perorangan (Detail per Responden) -->
+      <div id="dash-section-perorangan" class="card-print surface-card p-5 sm:p-6 rounded-2xl scroll-mt-20">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-[#E2E7E5]">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Data Survei Perorangan (Detail per Responden)</h2>
+            <p class="text-xs text-[#4B5552]">Klik tombol <strong>Lihat Detail</strong> pada setiap baris untuk memeriksa jawaban U1–U9 masing-masing responden</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="individualSatisfactionFilter" onchange="renderIndividualSurveys(adminState.filteredSurveys)"
+              class="px-3 py-2 text-xs rounded-xl border border-[#D4D9D7] bg-[#F5F7F6] focus:bg-white focus:border-[#0D4A3E] outline-none">
+              <option value="ALL">Semua Kepuasan</option>
+              <option value="SATISFIED">Puas Saja</option>
+              <option value="DISSATISFIED">Tidak Puas Saja</option>
+            </select>
+            <div class="relative flex-1 sm:w-56">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-[#78827F] absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="individualSearchInput" oninput="renderIndividualSurveys(adminState.filteredSurveys)" placeholder="Cari email / layanan..."
+                class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-[#D4D9D7] bg-[#F5F7F6] focus:bg-white focus:border-[#0D4A3E] outline-none transition" />
+            </div>
+            <span id="individualCountBadge" class="font-mono-code text-xs font-bold px-3 py-2 rounded-xl bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] shrink-0">0 Data</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#F5F7F6] text-[#4B5552] border-y border-[#E2E7E5]">
+                <th class="py-3 px-3 font-bold">No</th>
+                <th class="py-3 px-3 font-bold">Responden & Waktu</th>
+                <th class="py-3 px-3 font-bold">Jenis Pelayanan</th>
+                <th class="py-3 px-3 font-bold">Tgl Layanan</th>
+                <th class="py-3 px-3 font-bold">Disabilitas</th>
+                <th class="py-3 px-3 font-bold text-right">Rata-Rata</th>
+                <th class="py-3 px-3 font-bold text-right">IKM Individu</th>
+                <th class="py-3 px-3 font-bold text-center">Kepuasan</th>
+                <th class="py-3 px-3 font-bold text-right no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="individualTableBody" class="divide-y divide-[#E2E7E5] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 9. Daftar Saran dan Masukan Masyarakat -->
+      <div id="dash-section-saran" class="card-print surface-card p-5 sm:p-6 rounded-2xl scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#E2E7E5]">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-[#111816]">Daftar Saran dan Masukan Masyarakat</h2>
+            <p class="text-xs text-[#4B5552]">Seluruh saran dan masukan yang dikirim masyarakat dilengkapi tanggal pengisian dan jenis pelayanan terkait</p>
+          </div>
+          <span id="feedbackCountBadge" class="font-mono-code text-xs font-bold px-3 py-1 rounded-lg bg-[#F5F7F6] border border-[#E2E7E5] text-[#111816]">0 Masukan</span>
+        </div>
+        <div id="feedbackListContainer" class="space-y-3"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="no-print bg-white border-t border-[#E2E7E5] mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#4B5552]">
+      <span class="font-semibold text-[#111816]">SIKEMAS Pengelola – Sistem Informasi Kepuasan Masyarakat Desa X</span>
+      <span>Pedoman PermenPANRB Nomor 14 Tahun 2017</span>
+    </div>
+  </footer>
+
+  <!-- Modal Detail Survei Perorangan (U1–U9 per Responden) -->
+  <div id="individualDetailModal" class="no-print fixed inset-0 z-50 hidden bg-[#111816]/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-[#E2E7E5] fade-in">
+      <div class="px-6 py-4 border-b border-[#E2E7E5] flex items-center justify-between shrink-0">
+        <div>
+          <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-[#0D4A3E]">Lembar Evaluasi Responden</span>
+          <h3 class="text-base sm:text-lg font-extrabold text-[#111816]">Detail Penilaian Survei Perorangan</h3>
+        </div>
+        <button type="button" onclick="closeIndividualModal()" class="p-1.5 rounded-lg text-[#4B5552] hover:text-[#111816] hover:bg-[#F5F7F6] transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="individualModalBody" class="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm"></div>
+
+      <div class="px-6 py-3.5 border-t border-[#E2E7E5] bg-[#F5F7F6] flex flex-wrap items-center justify-between gap-2 shrink-0 rounded-b-2xl">
+        <div class="flex items-center gap-2">
+          <button type="button" id="prevRespondentBtn" onclick="navigateRespondent(-1)" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#E2E7E5] bg-white hover:bg-[#F5F7F6] text-xs font-bold text-[#111816] disabled:opacity-40 transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Sebelumnya</span>
+          </button>
+          <button type="button" id="nextRespondentBtn" onclick="navigateRespondent(1)" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-[#E2E7E5] bg-white hover:bg-[#F5F7F6] text-xs font-bold text-[#111816] disabled:opacity-40 transition">
+            <span>Berikutnya</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <button type="button" onclick="closeIndividualModal()" class="px-4 py-2 rounded-xl bg-[#0D4A3E] hover:bg-[#09372E] text-white text-xs font-bold transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal QR Code & Tautan Survei -->
+  <div id="qrModal" class="no-print fixed inset-0 z-50 hidden bg-[#111816]/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E2E7E5] fade-in">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#E2E7E5]">
+        <h3 class="text-base font-extrabold text-[#111816]">QR Code & Tautan Survei</h3>
+        <button type="button" onclick="closeQrModal()" class="p-1.5 rounded-lg text-[#4B5552] hover:text-[#111816] hover:bg-[#F5F7F6] transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-[#4B5552] leading-relaxed mb-4">
+        Masyarakat dapat memindai QR Code di bawah ini menggunakan kamera ponsel setelah menerima pelayanan di <strong class="text-[#111816]">Desa X</strong> untuk langsung membuka Website Survei SIKEMAS.
+      </p>
+
+      <div class="bg-[#F5F7F6] border border-[#E2E7E5] rounded-2xl p-5 flex flex-col items-center justify-center mb-4">
+        <div id="qrcodeCanvas" class="bg-white p-3 rounded-xl border border-[#E2E7E5]"></div>
+        <span class="font-mono-code text-[11px] font-bold text-[#111816] mt-3">SIKEMAS – Pelayanan Publik Desa X</span>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-[11px] font-bold text-[#4B5552] mb-1">Tautan Website Masyarakat</label>
+        <div class="flex gap-2">
+          <input type="text" id="surveyUrlInput" oninput="regenerateQrCode()"
+            class="font-mono-code flex-1 px-3 py-2 text-xs rounded-xl border border-[#D4D9D7] bg-[#F5F7F6] text-[#111816] outline-none focus:border-[#0D4A3E] focus:bg-white" />
+          <button type="button" onclick="copySurveyUrl()" class="px-3.5 py-2 rounded-xl bg-[#111816] hover:bg-[#0D4A3E] text-white text-xs font-bold shrink-0 transition">
+            Salin
+          </button>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="downloadQrImage()" class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#0D4A3E] hover:bg-[#09372E] text-white text-xs font-bold py-2.5 rounded-xl transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Unduh QR Code</span>
+        </button>
+        <button type="button" onclick="closeQrModal()" class="px-4 py-2.5 rounded-xl border border-[#E2E7E5] text-xs font-bold text-[#4B5552] hover:bg-[#F5F7F6] transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ELEMENTS_META = [
+      {
+        code: 'U1',
+        key: 'u1',
+        name: 'Persyaratan',
+        desc: 'Persyaratan pelayanan merupakan syarat yang harus dipenuhi masyarakat dalam mengurus suatu jenis pelayanan, baik persyaratan teknis maupun administratif.',
+        improveAdvice: 'Sederhanakan dan publikasikan daftar persyaratan teknis maupun administratif secara jelas di loket pelayanan serta media informasi Desa X.',
+        maintainAdvice: 'Pertahankan kejelasan informasi dan kemudahan pemenuhan persyaratan administratif bagi seluruh pemohon.'
+      },
+      {
+        code: 'U2',
+        key: 'u2',
+        name: 'Sistem, Mekanisme, dan Prosedur',
+        desc: 'Tata cara pelayanan yang dibakukan bagi pemberi dan penerima pelayanan, termasuk prosedur pengaduan.',
+        improveAdvice: 'Evaluasi alur birokrasi pelayanan agar lebih ringkas, pasang bagan alur pelayanan di ruang tunggu, dan pastikan petugas mengarahkan pemohon secara runtut.',
+        maintainAdvice: 'Pertahankan alur prosedur pelayanan yang sistematis, terstandar, dan mudah dipahami masyarakat.'
+      },
+      {
+        code: 'U3',
+        key: 'u3',
+        name: 'Waktu Penyelesaian',
+        desc: 'Jangka waktu yang diperlukan untuk menyelesaikan seluruh proses pelayanan dari setiap jenis pelayanan.',
+        improveAdvice: 'Percepat proses verifikasi berkas, tetapkan standar waktu penyelesaian per jenis layanan, dan optimalkan pembagian tugas petugas loket.',
+        maintainAdvice: 'Pertahankan ketepatan dan kecepatan waktu penyelesaian layanan sesuai standar waktu yang ditetapkan.'
+      },
+      {
+        code: 'U4',
+        key: 'u4',
+        name: 'Biaya/Tarif',
+        desc: 'Ongkos yang dikenakan kepada penerima layanan dalam mengurus dan/atau memperoleh pelayanan dari penyelenggara.',
+        improveAdvice: 'Pastikan transparansi ketentuan biaya/tarif (gratis untuk layanan administrasi kependudukan dasar) melalui papan pengumuman resmi.',
+        maintainAdvice: 'Pertahankan transparansi dan kepatuhan terhadap ketentuan biaya/tarif pelayanan publik Desa X.'
+      },
+      {
+        code: 'U5',
+        key: 'u5',
+        name: 'Produk Spesifikasi Jenis Pelayanan',
+        desc: 'Hasil pelayanan yang diberikan dan diterima sesuai dengan ketentuan yang telah ditetapkan.',
+        improveAdvice: 'Tingkatkan ketelitian pemeriksaan akhir dokumen sebelum diserahkan kepada masyarakat agar terhindar dari kesalahan penulisan data.',
+        maintainAdvice: 'Pertahankan akurasi dan kesesuaian produk dokumen pelayanan dengan ketentuan yang berlaku.'
+      },
+      {
+        code: 'U6',
+        key: 'u6',
+        name: 'Kompetensi Pelaksana',
+        desc: 'Kemampuan yang harus dimiliki oleh pelaksana pelayanan, meliputi pengetahuan, keahlian, keterampilan, dan pengalaman.',
+        improveAdvice: 'Laksanakan bimbingan teknis dan pelatihan berkala bagi perangkat desa mengenai regulasi administrasi kependudukan dan pelayanan digital.',
+        maintainAdvice: 'Pertahankan penguasaan teknis, ketangkasan, dan profesionalisme petugas pelaksana pelayanan.'
+      },
+      {
+        code: 'U7',
+        key: 'u7',
+        name: 'Perilaku Pelaksana',
+        desc: 'Sikap petugas dalam memberikan pelayanan, meliputi kesopanan, keramahan, dan perilaku yang baik.',
+        improveAdvice: 'Terapkan standar budaya pelayanan prima (senyum, sapa, salam, sopan, dan santun) serta evaluasi sikap komunikasi petugas kepada warga.',
+        maintainAdvice: 'Pertahankan sikap ramah, santun, dan responsif petugas dalam melayani seluruh lapisan masyarakat.'
+      },
+      {
+        code: 'U8',
+        key: 'u8',
+        name: 'Penanganan Pengaduan, Saran, dan Masukan',
+        desc: 'Tata cara pelaksanaan penanganan pengaduan dan tindak lanjut terhadap masukan masyarakat.',
+        improveAdvice: 'Sediakan saluran pengaduan yang mudah diakses, tetapkan petugas penanggung jawab tindak lanjut aduan, dan informasikan progres penyelesaiannya.',
+        maintainAdvice: 'Pertahankan responsivitas pengelolaan pengaduan dan tindak lanjut nyata atas saran masyarakat.'
+      },
+      {
+        code: 'U9',
+        key: 'u9',
+        name: 'Sarana dan Prasarana',
+        desc: 'Sarana merupakan segala sesuatu yang dapat dipakai sebagai alat dalam mencapai maksud dan tujuan pelayanan, sedangkan prasarana merupakan fasilitas penunjang utama.',
+        improveAdvice: 'Tingkatkan kenyamanan ruang tunggu, ketersediaan kursi prioritas/ramah disabilitas, kebersihan fasilitas, serta keandalan perangkat komputer pelayanan.',
+        maintainAdvice: 'Pertahankan kelayakan, kebersihan, dan kenyamanan sarana serta prasarana penunjang pelayanan.'
+      }
+    ];
+
+    const SCORE_LABELS = {
+      1: 'Tidak Baik',
+      2: 'Kurang Baik',
+      3: 'Baik',
+      4: 'Sangat Baik'
+    };
+
+    const SERVICE_TYPES = [
+      'Administrasi Kependudukan',
+      'Surat Keterangan & Pengantar Umum'
+    ];
+
+    let adminState = {
+      token: localStorage.getItem('sikemas_admin_token') || null,
+      user: null,
+      allSurveys: [],
+      filteredSurveys: [],
+      displayedIndividualSurveys: [],
+      activeRespondentIndex: -1,
+      eventSource: null,
+      pollTimer: null,
+      elementsChart: null,
+      satisfactionChart: null,
+      defaultSurveyUrl: ''
+    };
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMessage');
+      text.textContent = message;
+      icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+      icon.className = isError ? 'w-4 h-4 text-rose-400 shrink-0' : 'w-4 h-4 text-emerald-400 shrink-0';
+      toast.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function toggleAdminDrawer(open) {
+      const drawer = document.getElementById('adminNavDrawer');
+      const backdrop = document.getElementById('adminDrawerBackdrop');
+      if (open) {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleAdminDrawer(false);
+        closeIndividualModal();
+        closeQrModal();
+      }
+    });
+
+    function showAdminBerandaView() {
+      document.getElementById('view-admin-beranda').classList.remove('hidden');
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('realtimeBadge').classList.add('hidden');
+      updateAdminChrome(false);
+      toggleAdminDrawer(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function showAdminLoginView() {
+      document.getElementById('view-admin-beranda').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('realtimeBadge').classList.add('hidden');
+      updateAdminChrome(false);
+      toggleAdminDrawer(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function showAdminDashboardView() {
+      document.getElementById('view-admin-beranda').classList.add('hidden');
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-dashboard').classList.remove('hidden');
+      document.getElementById('realtimeBadge').classList.remove('hidden');
+      updateAdminChrome(true);
+      toggleAdminDrawer(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function jumpToAdminBerandaSection(sectionId) {
+      showAdminBerandaView();
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    }
+
+    function jumpToDashboardSection(sectionId) {
+      toggleAdminDrawer(false);
+      setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    }
+
+    function updateAdminChrome(authenticated) {
+      const topbarActions = document.getElementById('adminTopbarActions');
+      const drawerBody = document.getElementById('adminDrawerNavBody');
+      const drawerFooter = document.getElementById('adminDrawerFooter');
+
+      if (authenticated && adminState.user) {
+        topbarActions.innerHTML = `
+          <button type="button" onclick="openQrModal()" class="inline-flex items-center gap-1.5 bg-[#0D4A3E] hover:bg-[#09372E] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">QR Code Survei</span>
+          </button>
+          <button type="button" onclick="fetchAdminSurveys(true)" class="inline-flex items-center gap-1.5 bg-white hover:bg-[#F5F7F6] text-[#111816] border border-[#E2E7E5] text-xs font-bold px-3 py-2 rounded-xl transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Segarkan</span>
+          </button>
+        `;
+
+        drawerBody.innerHTML = `
+          <div>
+            <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#78827F]">Dashboard Pengelola</div>
+            <nav class="space-y-1">
+              <button type="button" onclick="jumpToDashboardSection('dash-section-ringkasan')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#111816] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Ringkasan & Nilai IKM</span>
+              </button>
+              <button type="button" onclick="jumpToDashboardSection('dash-section-grafik')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="bar-chart-2" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Grafik 9 Unsur & Kepuasan</span>
+              </button>
+              <button type="button" onclick="jumpToDashboardSection('dash-section-layanan')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="layers" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Hasil per Jenis Pelayanan</span>
+              </button>
+              <button type="button" onclick="jumpToDashboardSection('dash-section-analisis')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Analisis & Rekomendasi</span>
+              </button>
+              <button type="button" onclick="jumpToDashboardSection('dash-section-tabel')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="table" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Tabel Rincian U1–U9</span>
+              </button>
+              <button type="button" onclick="jumpToDashboardSection('dash-section-perorangan')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="user-check" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Data Survei Perorangan</span>
+              </button>
+              <button type="button" onclick="jumpToDashboardSection('dash-section-saran')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="message-square-text" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Saran & Masukan</span>
+              </button>
+            </nav>
+          </div>
+
+          <div>
+            <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#78827F]">Aksi Cepat</div>
+            <nav class="space-y-1">
+              <button type="button" onclick="toggleAdminDrawer(false); openQrModal();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#F5F7F6] hover:text-[#111816] transition">
+                <i data-lucide="qr-code" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Bagikan QR Code Survei</span>
+              </button>
+              <button type="button" onclick="toggleAdminDrawer(false); exportPDF();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#F5F7F6] hover:text-[#111816] transition">
+                <i data-lucide="file-down" class="w-4 h-4 text-[#BE123C] shrink-0"></i>
+                <span>Unduh Laporan PDF</span>
+              </button>
+              <button type="button" onclick="toggleAdminDrawer(false); exportCSV();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#4B5552] hover:bg-[#F5F7F6] hover:text-[#111816] transition">
+                <i data-lucide="sheet" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Unduh Data CSV/Excel</span>
+              </button>
+            </nav>
+          </div>
+        `;
+
+        drawerFooter.innerHTML = `
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-8 h-8 rounded-lg bg-[#0D4A3E] text-white flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-[#111816] truncate">${escapeHtml(adminState.user.email)}</div>
+              <div class="text-[10px] text-[#0D4A3E] font-semibold">Pengelola SIKEMAS Desa X</div>
+            </div>
+          </div>
+          <button type="button" onclick="logoutAdmin()" class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] hover:bg-[#FFE4E6] text-[#BE123C] text-xs font-bold transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Keluar Pengelola</span>
+          </button>
+        `;
+      } else {
+        topbarActions.innerHTML = `
+          <button type="button" onclick="showAdminLoginView()" class="inline-flex items-center gap-1.5 bg-[#0D4A3E] hover:bg-[#09372E] text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Masuk Pengelola</span>
+          </button>
+        `;
+
+        drawerBody.innerHTML = `
+          <div>
+            <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-[#78827F]">Navigasi Pengelola</div>
+            <nav class="space-y-1">
+              <button type="button" onclick="showAdminBerandaView()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-[#111816] hover:bg-[#EEF5F3] hover:text-[#0D4A3E] transition">
+                <i data-lucide="home" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Beranda SIKEMAS</span>
+              </button>
+              <button type="button" onclick="jumpToAdminBerandaSection('admin-home-keunggulan')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-[#4B5552] hover:bg-[#F5F7F6] hover:text-[#111816] transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Keunggulan & Cara Kerja</span>
+              </button>
+              <button type="button" onclick="jumpToAdminBerandaSection('admin-home-regulasi')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-[#4B5552] hover:bg-[#F5F7F6] hover:text-[#111816] transition">
+                <i data-lucide="scale" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Dasar Hukum (PermenPANRB)</span>
+              </button>
+              <button type="button" onclick="jumpToAdminBerandaSection('admin-home-unsur')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-[#4B5552] hover:bg-[#F5F7F6] hover:text-[#111816] transition">
+                <i data-lucide="list-checks" class="w-4 h-4 text-[#0D4A3E] shrink-0"></i>
+                <span>Pengenalan 9 Unsur SKM</span>
+              </button>
+            </nav>
+          </div>
+        `;
+
+        drawerFooter.innerHTML = `
+          <div class="text-[11px] text-[#4B5552] mb-2">Akses Khusus Pengelola Desa X</div>
+          <button type="button" onclick="showAdminLoginView()" class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#0D4A3E] hover:bg-[#09372E] text-white text-xs font-bold transition">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Masuk Pengelola</span>
+          </button>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    async function checkAdminSession() {
+      if (!adminState.token) {
+        showAdminBerandaView();
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: { Authorization: `Bearer ${adminState.token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user && data.user.role === 'admin') {
+            adminState.user = data.user;
+            showAdminDashboardView();
+            await fetchAdminSurveys();
+            connectRealTimeStream();
+            return;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      localStorage.removeItem('sikemas_admin_token');
+      adminState.token = null;
+      showAdminBerandaView();
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const password = document.getElementById('adminPasswordInput').value;
+      const btn = document.getElementById('adminLoginBtn');
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, portal: 'admin' })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.message || 'Gagal masuk sebagai pengelola.', true);
+          return;
+        }
+        adminState.token = data.token;
+        adminState.user = data.user;
+        localStorage.setItem('sikemas_admin_token', data.token);
+        showAdminDashboardView();
+        showToast('Selamat datang di Dashboard Pengelola SIKEMAS Desa X.');
+        await fetchAdminSurveys();
+        connectRealTimeStream();
+      } catch (err) {
+        showToast('Terjadi kesalahan koneksi server.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function logoutAdmin() {
+      if (adminState.eventSource) {
+        adminState.eventSource.close();
+        adminState.eventSource = null;
+      }
+      if (adminState.pollTimer) {
+        clearInterval(adminState.pollTimer);
+        adminState.pollTimer = null;
+      }
+      if (adminState.token) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminState.token}` }
+        }).catch(() => {});
+      }
+      localStorage.removeItem('sikemas_admin_token');
+      adminState.token = null;
+      adminState.user = null;
+      showAdminBerandaView();
+      showToast('Berhasil keluar dari Portal Pengelola.');
+    }
+
+    function connectRealTimeStream() {
+      if (adminState.eventSource) {
+        adminState.eventSource.close();
+      }
+      if (adminState.pollTimer) {
+        clearInterval(adminState.pollTimer);
+      }
+
+      const es = new EventSource(`/api/admin/stream?token=${encodeURIComponent(adminState.token)}`);
+      es.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          if (payload.type === 'NEW_SURVEY') {
+            fetchAdminSurveys();
+            showToast('Penilaian survei baru dari masyarakat baru saja masuk!');
+          }
+        } catch (e) {}
+      };
+      es.onerror = () => {
+        const badge = document.getElementById('realtimeBadge');
+        if (badge) {
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Sinkronisasi...</span>';
+        }
+      };
+      es.onopen = () => {
+        const badge = document.getElementById('realtimeBadge');
+        if (badge) {
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#0D4A3E] animate-pulse"></span><span>Real-Time</span>';
+        }
+      };
+      adminState.eventSource = es;
+
+      // Sinkronisasi cadangan lintas perangkat setiap 15 detik
+      adminState.pollTimer = setInterval(() => {
+        if (adminState.token) fetchAdminSurveys(false);
+      }, 15000);
+    }
+
+    async function fetchAdminSurveys(manual = false) {
+      if (!adminState.token) return;
+      try {
+        const res = await fetch('/api/admin/surveys', {
+          headers: { Authorization: `Bearer ${adminState.token}` }
+        });
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) logoutAdmin();
+          return;
+        }
+        const data = await res.json();
+        adminState.allSurveys = data.surveys || [];
+        applyFilters();
+        if (manual) showToast('Data dashboard berhasil diperbarui.');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function applyFilters() {
+      const startDate = document.getElementById('filterStartDate').value;
+      const endDate = document.getElementById('filterEndDate').value;
+      const serviceFilter = document.getElementById('filterServiceType').value;
+
+      adminState.filteredSurveys = adminState.allSurveys.filter((item) => {
+        if (startDate && item.service_date < startDate) return false;
+        if (endDate && item.service_date > endDate) return false;
+        if (serviceFilter !== 'ALL' && item.service_type !== serviceFilter) return false;
+        return true;
+      });
+
+      renderDashboard(adminState.filteredSurveys);
+    }
+
+    function resetFilters() {
+      document.getElementById('filterStartDate').value = '';
+      document.getElementById('filterEndDate').value = '';
+      document.getElementById('filterServiceType').value = 'ALL';
+      const searchInput = document.getElementById('individualSearchInput');
+      if (searchInput) searchInput.value = '';
+      const satFilter = document.getElementById('individualSatisfactionFilter');
+      if (satFilter) satFilter.value = 'ALL';
+      applyFilters();
+      showToast('Filter berhasil direset.');
+    }
+
+    function getServiceQuality(ikm, count) {
+      if (!count || count === 0) {
+        return { grade: '-', label: 'Belum Ada Data', perception: 0, badgeClass: 'bg-[#F5F7F6] text-[#4B5552] border border-[#E2E7E5]' };
+      }
+      if (ikm >= 88.31) {
+        return { grade: 'A', label: 'A – Sangat Baik', perception: 4, badgeClass: 'bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]' };
+      }
+      if (ikm >= 76.61) {
+        return { grade: 'B', label: 'B – Baik', perception: 3, badgeClass: 'bg-sky-50 text-sky-900 border border-sky-200' };
+      }
+      if (ikm >= 65.00) {
+        return { grade: 'C', label: 'C – Kurang Baik', perception: 2, badgeClass: 'bg-amber-50 text-amber-900 border border-amber-200' };
+      }
+      return { grade: 'D', label: 'D – Tidak Baik', perception: 1, badgeClass: 'bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]' };
+    }
+
+    function calculateIKMMetrics(surveys) {
+      const total = surveys.length;
+      const weight = 1 / 9;
+
+      const elementStats = ELEMENTS_META.map((el) => {
+        const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        let sum = 0;
+        surveys.forEach((s) => {
+          const val = Number(s.scores[el.key]);
+          if (counts[val] !== undefined) counts[val]++;
+          sum += val;
+        });
+        const avg = total > 0 ? sum / total : 0;
+        const weighted = avg * weight;
+        const elementIkm = avg * 25;
+        return {
+          ...el,
+          counts,
+          sum,
+          avg,
+          weighted,
+          elementIkm
+        };
+      });
+
+      const totalWeighted = elementStats.reduce((acc, item) => acc + item.weighted, 0);
+      const ikm = total > 0 ? totalWeighted * 25 : 0;
+      const quality = getServiceQuality(ikm, total);
+
+      const satisfiedCount = surveys.filter((s) => s.overall_satisfied === true).length;
+      const dissatisfiedCount = total - satisfiedCount;
+      const satisfiedPct = total > 0 ? (satisfiedCount / total) * 100 : 0;
+      const dissatisfiedPct = total > 0 ? (dissatisfiedCount / total) * 100 : 0;
+
+      return {
+        total,
+        ikm,
+        quality,
+        satisfiedCount,
+        dissatisfiedCount,
+        satisfiedPct,
+        dissatisfiedPct,
+        elementStats
+      };
+    }
+
+    function calculateIndividualScore(survey) {
+      const keys = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9'];
+      const sum = keys.reduce((acc, k) => acc + Number(survey.scores[k] || 0), 0);
+      const avg = sum / 9;
+      const ikm = avg * 25;
+      const quality = getServiceQuality(ikm, 1);
+      return { avg, ikm, quality };
+    }
+
+    function formatIdNumber(num, decimals = 2) {
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    function renderDashboard(surveys) {
+      const metrics = calculateIKMMetrics(surveys);
+
+      document.getElementById('kpiTotalRespondents').textContent = metrics.total;
+      document.getElementById('kpiTotalSubmissions').textContent = metrics.total;
+      document.getElementById('kpiIkmScore').textContent = formatIdNumber(metrics.ikm, 2);
+      document.getElementById('kpiServiceGrade').textContent = metrics.quality.label;
+      document.getElementById('kpiGradeNote').textContent =
+        metrics.total > 0 ? `Nilai Persepsi: ${metrics.quality.perception}` : 'Menunggu data survei';
+      document.getElementById('kpiSatisfiedPct').textContent = `${formatIdNumber(metrics.satisfiedPct, 1)}%`;
+      document.getElementById('kpiSatisfiedCount').textContent = `${metrics.satisfiedCount} dari ${metrics.total} responden`;
+
+      renderCharts(metrics);
+      renderPerServiceStats(surveys);
+      renderRankingAndRecommendations(metrics);
+      renderDetailTable(metrics);
+      renderIndividualSurveys(surveys);
+      renderFeedbackList(surveys);
+
+      lucide.createIcons();
+    }
+
+    function renderCharts(metrics) {
+      const labels = metrics.elementStats.map((e) => e.code);
+      const values = metrics.elementStats.map((e) => Number(e.avg.toFixed(2)));
+
+      let minVal = Math.min(...values);
+      let maxVal = Math.max(...values);
+
+      const barColors = values.map((v) => {
+        if (metrics.total === 0) return '#D4D9D7';
+        if (v === minVal && minVal !== maxVal) return '#BE123C';
+        if (v === maxVal && minVal !== maxVal) return '#0D4A3E';
+        return '#2E7D6B';
+      });
+
+      const ctxBar = document.getElementById('elementsChart').getContext('2d');
+      if (adminState.elementsChart) adminState.elementsChart.destroy();
+      adminState.elementsChart = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Nilai Rata-Rata Unsur (Skala 1–4)',
+              data: values,
+              backgroundColor: barColors,
+              borderRadius: 6,
+              maxBarThickness: 38
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                font: { family: "'JetBrains Mono', monospace", weight: '600', size: 11 },
+                color: '#4B5552'
+              }
+            },
+            y: {
+              beginAtZero: true,
+              max: 4,
+              grid: { color: '#EEF0EF' },
+              ticks: {
+                stepSize: 1,
+                font: { family: "'JetBrains Mono', monospace", size: 11 },
+                color: '#4B5552'
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#111816',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0].dataIndex;
+                  const el = metrics.elementStats[idx];
+                  return `${el.code} – ${el.name}`;
+                },
+                label: (item) => {
+                  const idx = item.dataIndex;
+                  const el = metrics.elementStats[idx];
+                  return `Rata-rata: ${formatIdNumber(el.avg, 2)} | IKM Unsur: ${formatIdNumber(el.elementIkm, 2)}`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      const ctxPie = document.getElementById('satisfactionChart').getContext('2d');
+      if (adminState.satisfactionChart) adminState.satisfactionChart.destroy();
+
+      const hasData = metrics.total > 0;
+      adminState.satisfactionChart = new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+          labels: hasData ? ['Puas', 'Tidak Puas'] : ['Belum Ada Data'],
+          datasets: [
+            {
+              data: hasData ? [metrics.satisfiedCount, metrics.dissatisfiedCount] : [1],
+              backgroundColor: hasData ? ['#0D4A3E', '#BE123C'] : ['#E2E7E5'],
+              borderWidth: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+
+      document.getElementById('satisfactionLegend').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-[#EEF5F3] border border-[#C5DDD6]">
+          <div class="text-[#0D4A3E] font-bold tabular-nums">Puas: ${formatIdNumber(metrics.satisfiedPct, 1)}%</div>
+          <div class="text-[#4B5552] text-[11px] tabular-nums">${metrics.satisfiedCount} Responden</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-[#FFF1F2] border border-[#FECDD3]">
+          <div class="text-[#BE123C] font-bold tabular-nums">Tidak Puas: ${formatIdNumber(metrics.dissatisfiedPct, 1)}%</div>
+          <div class="text-[#4B5552] text-[11px] tabular-nums">${metrics.dissatisfiedCount} Responden</div>
+        </div>
+      `;
+    }
+
+    function renderPerServiceStats(surveys) {
+      const container = document.getElementById('perServiceContainer');
+      container.innerHTML = SERVICE_TYPES.map((serviceName) => {
+        const subset = surveys.filter((s) => s.service_type === serviceName);
+        const m = calculateIKMMetrics(subset);
+        return `
+          <div class="p-5 rounded-xl border border-[#E2E7E5] bg-[#F5F7F6]/60">
+            <div class="flex items-start justify-between gap-2 mb-3.5">
+              <div>
+                <h3 class="font-bold text-sm sm:text-base text-[#111816]">${serviceName}</h3>
+                <p class="text-xs text-[#4B5552] mt-0.5 tabular-nums">Total Responden: <strong class="text-[#111816]">${m.total}</strong></p>
+              </div>
+              <span class="font-mono-code text-[11px] font-bold px-2.5 py-1 rounded-md ${m.quality.badgeClass}">${m.quality.label}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center bg-white p-3 rounded-xl border border-[#E2E7E5] mb-3 tabular-nums">
+              <div>
+                <div class="text-[11px] text-[#4B5552]">Nilai Rata-Rata</div>
+                <div class="font-extrabold text-sm text-[#111816]">${formatIdNumber(m.total > 0 ? m.ikm / 25 : 0, 2)}</div>
+              </div>
+              <div class="border-x border-[#E2E7E5]">
+                <div class="text-[11px] text-[#4B5552]">Nilai IKM</div>
+                <div class="font-extrabold text-sm text-[#0D4A3E]">${formatIdNumber(m.ikm, 2)}</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-[#4B5552]">Puas / Tidak</div>
+                <div class="font-extrabold text-xs text-[#111816] mt-0.5">
+                  <span class="text-[#0D4A3E]">${formatIdNumber(m.satisfiedPct, 0)}%</span> /
+                  <span class="text-[#BE123C]">${formatIdNumber(m.dissatisfiedPct, 0)}%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-full h-1.5 bg-[#FFE4E6] rounded-full overflow-hidden">
+              <div class="h-full bg-[#0D4A3E] transition-all" style="width: ${m.total > 0 ? m.satisfiedPct : 0}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRankingAndRecommendations(metrics) {
+      const rankContainer = document.getElementById('rankedElementsList');
+      const recContainer = document.getElementById('autoRecommendationsList');
+
+      if (metrics.total === 0) {
+        rankContainer.innerHTML = `
+          <div class="p-6 rounded-xl bg-[#F5F7F6] border border-dashed border-[#CBD2CF] text-center text-xs text-[#4B5552]">
+            Belum ada data survei masuk. Peringkat unsur terendah hingga tertinggi akan otomatis ditampilkan setelah responden mengisi survei.
+          </div>
+        `;
+        recContainer.innerHTML = `
+          <div class="p-6 rounded-xl bg-[#F5F7F6] border border-dashed border-[#CBD2CF] text-center text-xs text-[#4B5552]">
+            Rekomendasi otomatis berbasis data aktual akan disusun setelah penilaian survei masyarakat diterima oleh sistem.
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...metrics.elementStats].sort((a, b) => a.avg - b.avg);
+      const lowestAvg = sorted[0].avg;
+      const highestAvg = sorted[sorted.length - 1].avg;
+
+      rankContainer.innerHTML = sorted.map((el, idx) => {
+        const isLowest = el.avg === lowestAvg;
+        const isHighest = el.avg === highestAvg && highestAvg !== lowestAvg;
+
+        let badge = '';
+        if (isLowest) {
+          badge = '<span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFF1F2] border border-[#FECDD3] text-[#BE123C]">UNSUR TERENDAH</span>';
+        } else if (isHighest) {
+          badge = '<span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E]">UNSUR TERTINGGI</span>';
+        }
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${
+            isLowest
+              ? 'border-[#FECDD3] bg-[#FFF1F2]/50'
+              : isHighest
+              ? 'border-[#C5DDD6] bg-[#EEF5F3]/50'
+              : 'border-[#E2E7E5] bg-white'
+          }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="font-mono-code w-6 h-6 rounded-lg bg-[#111816] text-white text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <div class="truncate">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-[#111816]">${el.code} – ${el.name}</span>
+                  ${badge}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0 tabular-nums">
+              <div class="text-xs font-extrabold text-[#111816]">${formatIdNumber(el.avg, 2)}</div>
+              <div class="font-mono-code text-[10px] text-[#4B5552]">IKM: ${formatIdNumber(el.elementIkm, 2)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const lowestItems = sorted.filter((el) => el.avg === lowestAvg);
+      const highestItems = sorted.filter((el) => el.avg === highestAvg);
+
+      let recHtml = '';
+
+      lowestItems.forEach((el) => {
+        recHtml += `
+          <div class="p-4 rounded-xl border border-[#FECDD3] border-l-4 border-l-[#BE123C] bg-[#FFF1F2]/40">
+            <div class="flex items-center gap-2 text-[#BE123C] font-bold text-xs mb-1">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <span>Prioritas Perbaikan: ${el.code} – ${el.name} (Rata-rata ${formatIdNumber(el.avg, 2)} / IKM ${formatIdNumber(el.elementIkm, 2)})</span>
+            </div>
+            <p class="text-xs text-[#111816] leading-relaxed">${el.improveAdvice}</p>
+          </div>
+        `;
+      });
+
+      if (highestAvg !== lowestAvg) {
+        highestItems.forEach((el) => {
+          recHtml += `
+            <div class="p-4 rounded-xl border border-[#C5DDD6] border-l-4 border-l-[#0D4A3E] bg-[#EEF5F3]/50">
+              <div class="flex items-center gap-2 text-[#0D4A3E] font-bold text-xs mb-1">
+                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                <span>Pertahankan Kualitas: ${el.code} – ${el.name} (Rata-rata ${formatIdNumber(el.avg, 2)} / IKM ${formatIdNumber(el.elementIkm, 2)})</span>
+              </div>
+              <p class="text-xs text-[#111816] leading-relaxed">${el.maintainAdvice}</p>
+            </div>
+          `;
+        });
+      }
+
+      recContainer.innerHTML = recHtml;
+    }
+
+    function renderDetailTable(metrics) {
+      const tbody = document.getElementById('detailTableBody');
+      tbody.innerHTML = metrics.elementStats.map((el) => `
+        <tr class="hover:bg-[#F5F7F6]/70 transition">
+          <td class="py-3 px-3 font-mono-code font-bold text-[#0D4A3E]">${el.code}</td>
+          <td class="py-3 px-3 font-semibold text-[#111816]">${el.name}</td>
+          <td class="py-3 px-3 text-center text-[#4B5552]">${el.counts[1]}</td>
+          <td class="py-3 px-3 text-center text-[#4B5552]">${el.counts[2]}</td>
+          <td class="py-3 px-3 text-center text-[#4B5552]">${el.counts[3]}</td>
+          <td class="py-3 px-3 text-center text-[#4B5552]">${el.counts[4]}</td>
+          <td class="py-3 px-3 text-right font-bold text-[#111816]">${formatIdNumber(el.avg, 2)}</td>
+          <td class="py-3 px-3 text-right font-extrabold text-[#0D4A3E]">${formatIdNumber(el.elementIkm, 2)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderIndividualSurveys(surveys) {
+      const tbody = document.getElementById('individualTableBody');
+      const searchInput = document.getElementById('individualSearchInput');
+      const satFilter = document.getElementById('individualSatisfactionFilter');
+      const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+      const satMode = satFilter ? satFilter.value : 'ALL';
+
+      const filteredList = surveys.filter((s) => {
+        if (satMode === 'SATISFIED' && s.overall_satisfied !== true) return false;
+        if (satMode === 'DISSATISFIED' && s.overall_satisfied !== false) return false;
+        if (!keyword) return true;
+        return (
+          (s.masked_email || '').toLowerCase().includes(keyword) ||
+          (s.service_type || '').toLowerCase().includes(keyword) ||
+          (s.sub_service || '').toLowerCase().includes(keyword) ||
+          (s.disability_status || '').toLowerCase().includes(keyword) ||
+          (s.service_date || '').includes(keyword)
+        );
+      });
+
+      adminState.displayedIndividualSurveys = filteredList;
+      document.getElementById('individualCountBadge').textContent = `${filteredList.length} Data`;
+
+      if (filteredList.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-8 px-4 text-center text-xs text-[#4B5552] bg-[#F5F7F6]/50">
+              ${surveys.length === 0
+                ? 'Belum ada data survei perorangan yang masuk.'
+                : 'Tidak ada data responden yang sesuai dengan filter atau kata kunci pencarian.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filteredList.map((s, idx) => {
+        const ind = calculateIndividualScore(s);
+        const submittedFormatted = new Date(s.submitted_at).toLocaleString('id-ID', {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+
+        return `
+          <tr class="hover:bg-[#F5F7F6]/80 transition">
+            <td class="py-3 px-3 font-mono-code font-bold text-[#4B5552]">${idx + 1}</td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-[#111816]">${escapeHtml(s.masked_email)}</div>
+              <div class="font-mono-code text-[10px] text-[#78827F] mt-0.5">${submittedFormatted}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-[#111816]">${escapeHtml(s.service_type)}</div>
+              ${s.sub_service ? `<div class="text-[11px] text-[#4B5552] mt-0.5">${escapeHtml(s.sub_service)}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 font-mono-code text-xs text-[#111816]">${escapeHtml(s.service_date)}</td>
+            <td class="py-3 px-3 text-xs text-[#4B5552]">${escapeHtml(s.disability_status)}</td>
+            <td class="py-3 px-3 text-right font-bold text-[#111816]">${formatIdNumber(ind.avg, 2)}</td>
+            <td class="py-3 px-3 text-right font-extrabold text-[#0D4A3E]">${formatIdNumber(ind.ikm, 2)}</td>
+            <td class="py-3 px-3 text-center">
+              <span class="font-mono-code text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                s.overall_satisfied
+                  ? 'bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]'
+                  : 'bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]'
+              }">${s.overall_satisfied ? 'Puas' : 'Tidak Puas'}</span>
+            </td>
+            <td class="py-3 px-3 text-right no-print">
+              <button type="button" onclick="openIndividualModal(${idx})"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0D4A3E] hover:bg-[#09372E] text-white text-[11px] font-bold transition">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                <span>Lihat Detail</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function openIndividualModal(index) {
+      const list = adminState.displayedIndividualSurveys;
+      if (index < 0 || index >= list.length) return;
+
+      adminState.activeRespondentIndex = index;
+      const s = list[index];
+      const ind = calculateIndividualScore(s);
+      const submittedFormatted = new Date(s.submitted_at).toLocaleString('id-ID', {
+        dateStyle: 'full',
+        timeStyle: 'short'
+      });
+
+      const body = document.getElementById('individualModalBody');
+      body.innerHTML = `
+        <div class="bg-[#F5F7F6] border border-[#E2E7E5] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <span class="text-[11px] text-[#4B5552] block">Responden (Identitas Terlindungi)</span>
+            <span class="font-bold text-sm text-[#111816]">${escapeHtml(s.masked_email)}</span>
+          </div>
+          <div>
+            <span class="text-[11px] text-[#4B5552] block">Waktu Pengisian Survei</span>
+            <span class="font-mono-code font-semibold text-xs text-[#111816]">${submittedFormatted}</span>
+          </div>
+          <div>
+            <span class="text-[11px] text-[#4B5552] block">Jenis Pelayanan Diterima</span>
+            <span class="font-bold text-xs text-[#111816]">${escapeHtml(s.service_type)}${s.sub_service ? ` (${escapeHtml(s.sub_service)})` : ''}</span>
+          </div>
+          <div>
+            <span class="text-[11px] text-[#4B5552] block">Tanggal Pelayanan & Kategori</span>
+            <span class="font-semibold text-xs text-[#111816]"><span class="font-mono-code">${escapeHtml(s.service_date)}</span> • ${escapeHtml(s.disability_status)}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="p-3 rounded-xl border border-[#E2E7E5] bg-white">
+            <div class="text-[11px] text-[#4B5552]">Nilai Rata-Rata</div>
+            <div class="font-mono-code text-lg font-extrabold text-[#111816] mt-0.5">${formatIdNumber(ind.avg, 2)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[#C5DDD6] bg-[#EEF5F3]">
+            <div class="text-[11px] text-[#0D4A3E] font-semibold">Nilai IKM Individu</div>
+            <div class="font-mono-code text-lg font-extrabold text-[#0D4A3E] mt-0.5">${formatIdNumber(ind.ikm, 2)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[#E2E7E5] bg-white">
+            <div class="text-[11px] text-[#4B5552]">Kepuasan Keseluruhan</div>
+            <div class="mt-1">
+              <span class="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-md ${
+                s.overall_satisfied
+                  ? 'bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]'
+                  : 'bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]'
+              }">${s.overall_satisfied ? 'Ya, Puas' : 'Tidak Puas'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#4B5552] mb-2.5">Rincian Jawaban Sembilan Unsur SKM (U1–U9)</h4>
+          <div class="border border-[#E2E7E5] rounded-xl overflow-hidden divide-y divide-[#E2E7E5]">
+            ${ELEMENTS_META.map((el) => {
+              const scoreVal = Number(s.scores[el.key] || 0);
+              const scoreText = SCORE_LABELS[scoreVal] || '-';
+              const badgeStyle = scoreVal >= 3
+                ? 'bg-[#EEF5F3] text-[#0D4A3E] border-[#C5DDD6]'
+                : scoreVal === 2
+                ? 'bg-amber-50 text-amber-900 border-amber-200'
+                : 'bg-[#FFF1F2] text-[#BE123C] border-[#FECDD3]';
+
+              return `
+                <div class="px-4 py-2.5 bg-white flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="font-mono-code text-[11px] font-bold px-2 py-0.5 rounded bg-[#0D4A3E] text-white shrink-0">${el.code}</span>
+                    <span class="text-xs font-semibold text-[#111816] truncate">${el.name}</span>
+                  </div>
+                  <span class="font-mono-code text-[11px] font-bold px-2.5 py-0.5 rounded-md border shrink-0 ${badgeStyle}">
+                    Skor ${scoreVal} – ${scoreText}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[#4B5552] mb-2">Saran dan Masukan Responden</h4>
+          <div class="p-4 rounded-xl border border-[#E2E7E5] bg-[#F5F7F6] text-xs sm:text-sm text-[#111816] leading-relaxed">
+            ${s.feedback && s.feedback.trim()
+              ? `"${escapeHtml(s.feedback)}"`
+              : '<span class="italic text-[#78827F]">Responden tidak menuliskan catatan saran tambahan.</span>'}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('prevRespondentBtn').disabled = index <= 0;
+      document.getElementById('nextRespondentBtn').disabled = index >= list.length - 1;
+
+      document.getElementById('individualDetailModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function navigateRespondent(delta) {
+      openIndividualModal(adminState.activeRespondentIndex + delta);
+    }
+
+    function closeIndividualModal() {
+      document.getElementById('individualDetailModal').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderFeedbackList(surveys) {
+      const container = document.getElementById('feedbackListContainer');
+      const withFeedback = surveys.filter((s) => s.feedback && s.feedback.trim().length > 0);
+      document.getElementById('feedbackCountBadge').textContent = `${withFeedback.length} Masukan`;
+
+      if (surveys.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 rounded-xl bg-[#F5F7F6] border border-dashed border-[#CBD2CF] text-center text-xs text-[#4B5552]">
+            Belum ada survei maupun saran masyarakat yang masuk.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = surveys.map((s) => {
+        const submittedDate = new Date(s.submitted_at).toLocaleString('id-ID', {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+        const feedbackText = s.feedback && s.feedback.trim()
+          ? `"${escapeHtml(s.feedback)}"`
+          : '<span class="italic text-[#78827F]">Responden tidak menuliskan catatan saran tambahan.</span>';
+
+        return `
+          <div class="p-4 rounded-xl border border-[#E2E7E5] border-l-4 ${
+            s.overall_satisfied ? 'border-l-[#0D4A3E]' : 'border-l-[#BE123C]'
+          } bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#111816] text-white">${escapeHtml(s.service_type)}</span>
+                ${s.sub_service ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#F5F7F6] border border-[#E2E7E5] text-[#111816]">${escapeHtml(s.sub_service)}</span>` : ''}
+                <span class="font-mono-code text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                  s.overall_satisfied
+                    ? 'bg-[#EEF5F3] text-[#0D4A3E] border border-[#C5DDD6]'
+                    : 'bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]'
+                }">${s.overall_satisfied ? 'Puas' : 'Tidak Puas'}</span>
+              </div>
+              <span class="font-mono-code text-[11px] text-[#4B5552]">Diisi: ${submittedDate}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#111816] leading-relaxed mb-2.5">${feedbackText}</p>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-[#4B5552]">
+              <span>Responden: <strong class="text-[#111816]">${escapeHtml(s.masked_email)}</strong></span>
+              <span>•</span>
+              <span>Tgl Pelayanan: <strong class="font-mono-code text-[#111816]">${escapeHtml(s.service_date)}</strong></span>
+              <span>•</span>
+              <span>Kategori: <strong class="text-[#111816]">${escapeHtml(s.disability_status)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportPDF() {
+      const now = new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+      const start = document.getElementById('filterStartDate').value || 'Awal';
+      const end = document.getElementById('filterEndDate').value || 'Sekarang';
+      const svc = document.getElementById('filterServiceType').value;
+
+      document.getElementById('printTimestamp').textContent = now;
+      document.getElementById('printFilterSummary').textContent =
+        `Periode Layanan: ${start} s/d ${end} | Jenis Pelayanan: ${svc === 'ALL' ? 'Seluruh Pelayanan Desa X' : svc}`;
+
+      window.print();
+    }
+
+    function exportCSV() {
+      const surveys = adminState.filteredSurveys;
+      const metrics = calculateIKMMetrics(surveys);
+      const lines = [];
+
+      lines.push('LAPORAN SURVEI KEPUASAN MASYARAKAT (SIKEMAS) - DESA X');
+      lines.push('Dasar Hukum: PermenPANRB Nomor 14 Tahun 2017');
+      lines.push('');
+      lines.push('=== REKAPITULASI KESELURUHAN ===');
+      lines.push('Total Responden,Nilai IKM,Mutu Pelayanan,Persentase Puas (%),Persentase Tidak Puas (%)');
+      lines.push(`${metrics.total},${metrics.ikm.toFixed(2)},"${metrics.quality.label}",${metrics.satisfiedPct.toFixed(1)},${metrics.dissatisfiedPct.toFixed(1)}`);
+      lines.push('');
+
+      lines.push('=== REKAPITULASI PER JENIS PELAYANAN ===');
+      lines.push('Jenis Pelayanan,Total Responden,Nilai Rata-Rata,Nilai IKM,Mutu Pelayanan,Puas (%),Tidak Puas (%)');
+      SERVICE_TYPES.forEach((svc) => {
+        const m = calculateIKMMetrics(surveys.filter((s) => s.service_type === svc));
+        lines.push(`"${svc}",${m.total},${(m.total > 0 ? m.ikm / 25 : 0).toFixed(2)},${m.ikm.toFixed(2)},"${m.quality.label}",${m.satisfiedPct.toFixed(1)},${m.dissatisfiedPct.toFixed(1)}`);
+      });
+      lines.push('');
+
+      lines.push('=== RINCIAN SEMBILAN UNSUR SKM (U1-U9) ===');
+      lines.push('Kode,Unsur Pelayanan,Skor 1,Skor 2,Skor 3,Skor 4,Nilai Rata-Rata,Nilai IKM Unsur');
+      metrics.elementStats.forEach((el) => {
+        lines.push(`${el.code},"${el.name}",${el.counts[1]},${el.counts[2]},${el.counts[3]},${el.counts[4]},${el.avg.toFixed(2)},${el.elementIkm.toFixed(2)}`);
+      });
+      lines.push('');
+
+      lines.push('=== DATA PENILAIAN PERORANGAN & SARAN RESPONDEN ===');
+      lines.push('Tanggal Pengisian,Tanggal Pelayanan,Responden (Disamarkan),Jenis Pelayanan,Sub Layanan,Status Disabilitas,U1,U2,U3,U4,U5,U6,U7,U8,U9,Kepuasan Keseluruhan,Saran dan Masukan');
+      surveys.forEach((s) => {
+        const cleanFeedback = (s.feedback || '').replace(/"/g, '""').replace(/\r?\n/g, ' ');
+        lines.push(
+          `"${s.submitted_at}","${s.service_date}","${s.masked_email}","${s.service_type}","${s.sub_service || '-'}","${s.disability_status}",${s.scores.u1},${s.scores.u2},${s.scores.u3},${s.scores.u4},${s.scores.u5},${s.scores.u6},${s.scores.u7},${s.scores.u8},${s.scores.u9},"${s.overall_satisfied ? 'Puas' : 'Tidak Puas'}","${cleanFeedback}"`
+        );
+      });
+
+      const csvContent = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laporan_SIKEMAS_Desa_X_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File CSV/Excel laporan SIKEMAS berhasil diunduh.');
+    }
+
+    async function initSurveyUrl() {
+      try {
+        const res = await fetch('/api/network-info');
+        const info = await res.json();
+        const host = window.location.hostname;
+        if (host === 'localhost' || host === '127.0.0.1') {
+          adminState.defaultSurveyUrl = `http://${info.lan_ip}:${info.user_port}`;
+        } else if (window.location.port === String(info.admin_port)) {
+          adminState.defaultSurveyUrl = `${window.location.protocol}//${host}:${info.user_port}`;
+        } else {
+          adminState.defaultSurveyUrl = `http://${info.lan_ip}:${info.user_port}`;
+        }
+      } catch (e) {
+        adminState.defaultSurveyUrl = 'http://localhost:3001';
+      }
+      document.getElementById('surveyUrlInput').value = adminState.defaultSurveyUrl;
+    }
+
+    function openQrModal() {
+      document.getElementById('qrModal').classList.remove('hidden');
+      const input = document.getElementById('surveyUrlInput');
+      if (!input.value) input.value = adminState.defaultSurveyUrl || 'http://localhost:3001';
+      regenerateQrCode();
+      lucide.createIcons();
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.add('hidden');
+    }
+
+    function regenerateQrCode() {
+      const url = document.getElementById('surveyUrlInput').value.trim() || 'http://localhost:3001';
+      const container = document.getElementById('qrcodeCanvas');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: url,
+        width: 190,
+        height: 190,
+        colorDark: '#111816',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    function copySurveyUrl() {
+      const url = document.getElementById('surveyUrlInput').value;
+      navigator.clipboard.writeText(url);
+      showToast('Tautan survei berhasil disalin!');
+    }
+
+    function downloadQrImage() {
+      const img = document.querySelector('#qrcodeCanvas img');
+      const canvas = document.querySelector('#qrcodeCanvas canvas');
+      const dataUrl = img ? img.src : canvas ? canvas.toDataURL('image/png') : null;
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'QR_Code_SIKEMAS_Desa_X.png';
+      a.click();
+    }
+
+    function renderAdminBerandaElements() {
+      const grid = document.getElementById('adminBerandaElementsGrid');
+      grid.innerHTML = ELEMENTS_META.map((el) => `
+        <div class="surface-card rounded-2xl p-5 flex flex-col justify-between hover:border-[#0D4A3E] transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="font-mono-code px-2.5 py-0.5 rounded-md bg-[#EEF5F3] border border-[#C5DDD6] text-[#0D4A3E] text-xs font-bold">${el.code}</span>
+              <span class="text-[11px] font-mono-code text-[#78827F]">Bobot 0,111</span>
+            </div>
+            <h3 class="font-bold text-sm text-[#111816] mb-1.5">${el.name}</h3>
+            <p class="text-xs text-[#4B5552] leading-relaxed">${el.desc}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Init
+    renderAdminBerandaElements();
+    initSurveyUrl();
+    checkAdminSession();
+    lucide.createIcons();
+  </script>
+</body>
+</html>

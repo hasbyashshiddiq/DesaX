@@ -1,0 +1,50 @@
+{
+  "users": [
+    {
+      "id": "admin-001",
+      "email": "admin@desax.go.id",
+      "password_hash": "2ce09a34feb76e1d94593b539bdfde81:7fe1a70ad1e57671c584035d2cd291bf0c1d42abbd1e1bd8af4b7cfd88e35d8a786fa7c749d5e398f3a0d01d527a97a71a04e118270acd973bb775ac053e669e",
+      "role": "admin",
+      "created_at": "2026-12-12T16:35:38.629Z"
+    },
+    {
+      "id": "usr-1797093532800",
+      "email": "hayoh123@gmail.com",
+      "password_hash": "76f2259da03eabdd6b82c24398a23ad5:46ed046899a366198597cb2b147fb700bed8c95d1772df32e30287e9951bd8d7f62aa08ac182aab1efb32e208f24d3ec720aee23607cc1e5b526f245d5a76ab2",
+      "role": "user",
+      "created_at": "2026-12-12T16:38:52.911Z"
+    }
+  ],
+  "surveys": [
+    {
+      "id": "srv-1797093865026-1e033e",
+      "email": "hayoh123@gmail.com",
+      "masked_email": "ha***@gmail.com",
+      "service_type": "Administrasi Kependudukan",
+      "sub_service": "",
+      "service_date": "2026-12-12",
+      "disability_status": "Tidak/Non-Disabilitas",
+      "scores": {
+        "u1": 4,
+        "u2": 1,
+        "u3": 2,
+        "u4": 3,
+        "u5": 4,
+        "u6": 3,
+        "u7": 2,
+        "u8": 1,
+        "u9": 2
+      },
+      "overall_satisfied": false,
+      "feedback": "utamakan senyum sapa      salam",
+      "submitted_at": "2026-12-12T16:44:25.026Z"
+    }
+  ],
+  "tokens": {
+    "727ecefd33006a2836c688a36d3d88d9d718d071fc8d53723c266b890e769ce2": {
+      "email": "admin@desax.go.id",
+      "role": "admin",
+      "created_at": "2026-12-12T18:20:47.067Z"
+    }
+  }
+}
